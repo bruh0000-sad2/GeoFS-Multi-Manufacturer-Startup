@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.2.0
+// @version      1.3.0
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
-// @description  Manufacturer-specific overhead systems reference checklist and GeoFS engine starter controls.
+// @description  Vicke55-inspired overhead panel interface with clickable manufacturer system hotspots.
 // @author       bruh0000-sad2
 // @match        https://www.geo-fs.com/*
 // @match        https://geo-fs.com/*
@@ -318,7 +318,15 @@
       .gfmms-muted{color:#aab8c8;font-size:11px}
       .gfmms-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}
       .gfmms-pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#263b50;color:#bde1ff;font-weight:700;font-size:11px}
-      .gfmms-photo-link{display:block;margin:8px 0;border-radius:8px;cursor:zoom-in;outline-offset:3px}.gfmms-photo-link:focus-visible{outline:2px solid #8bc8ff}.gfmms-photo{display:block;width:100%;max-height:190px;object-fit:contain;background:#070b10;border:1px solid #39495a;border-radius:8px;margin:0}.gfmms-photo-link:hover .gfmms-photo{border-color:#8bc8ff;filter:brightness(1.08)}
+      .gfmms-photo-stage{position:relative;margin:8px 0;background:#070b10;border:1px solid #39495a;border-radius:8px;overflow:hidden}
+      .gfmms-photo-link{display:block;margin:0;border-radius:8px;cursor:zoom-in;outline-offset:3px}.gfmms-photo-link:focus-visible{outline:2px solid #8bc8ff}
+      .gfmms-photo{display:block;width:100%;max-height:390px;min-height:240px;object-fit:contain;background:#070b10;border:0;border-radius:8px;margin:0}
+      .gfmms-hotspot-layer{position:absolute;inset:0;pointer-events:none}
+      .gfmms-hotspot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #8bc8ff;background:#102c48d9;color:#fff;border-radius:5px;padding:5px 7px;font-size:10px;font-weight:800;letter-spacing:.3px;cursor:pointer;box-shadow:0 1px 8px #000b}
+      .gfmms-hotspot:hover,.gfmms-hotspot.active{background:#126a55;border-color:#6df0c0}
+      .gfmms-hotspot.done{background:#185b49;border-color:#36b48b}
+      .gfmms-photo-link:hover .gfmms-photo{filter:brightness(1.04)}
+      .gfmms-systems-hint{font-size:10px;color:#9fb3c8;margin:4px 0 8px}
       #gfmms-fullscreen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05080df5;padding:56px 18px 18px}#gfmms-fullscreen img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#gfmms-fullscreen-close{position:absolute;top:12px;right:16px;border:1px solid #8294a8;border-radius:8px;background:#1b2938;color:#fff;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
       .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
       .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
@@ -391,7 +399,8 @@
         <div id="gfmms-photo-wrap"></div>
         <div class="gfmms-muted" id="gfmms-photo-note">Real aircraft reference photograph. Some manufacturers show a full cockpit view where an isolated overhead photo is unavailable. Click to view fullscreen.</div>
         <div class="gfmms-section">
-          <h3 id="gfmms-systems-heading">OVERHEAD SYSTEMS — REFERENCE CHECKLIST</h3>
+          <h3 id="gfmms-systems-heading">CLICKABLE OVERHEAD CONTROLS</h3>
+          <div class="gfmms-systems-hint">Select a highlighted panel section to open its individual checklist. Click the photo to enlarge it.</div>
           <div id="gfmms-systems"></div>
           <div class="gfmms-warning">These are clickable simulator checklist markers only. They do not operate real aircraft systems or change GeoFS electrical, fire, APU, ADIRS/IRS, fuel, hydraulic or pneumatic systems.</div>
         </div>
@@ -461,14 +470,75 @@
   }
 
 
-  function renderSystems(root, manufacturer) {
+
+  const HOTSPOT_LAYOUTS = {
+    airbus: [
+      { id: "FIRE PROTECTION", label: "FIRE", x: 50, y: 14 },
+      { id: "ELECTRICAL POWER", label: "ELEC / BAT", x: 28, y: 34 },
+      { id: "APU", label: "APU", x: 69, y: 35 },
+      { id: "ADIRS", label: "ADIRS", x: 84, y: 35 },
+      { id: "AIRCRAFT SYSTEMS", label: "FUEL / HYD", x: 32, y: 69 },
+      { id: "AIRCRAFT SYSTEMS", label: "AIR / ICE / LIGHTS", x: 70, y: 82 }
+    ],
+    boeing: [
+      { id: "FIRE PROTECTION", label: "FIRE", x: 50, y: 16 },
+      { id: "ELECTRICAL POWER", label: "ELEC / BAT", x: 26, y: 35 },
+      { id: "APU", label: "APU", x: 76, y: 32 },
+      { id: "IRS", label: "IRS", x: 80, y: 54 },
+      { id: "AIRCRAFT SYSTEMS", label: "FUEL / HYD", x: 30, y: 68 },
+      { id: "AIRCRAFT SYSTEMS", label: "AIR / ICE / LIGHTS", x: 69, y: 83 }
+    ],
+    mcdonnellDouglas: [
+      { id: "FIRE PROTECTION", label: "FIRE", x: 50, y: 15 },
+      { id: "ELECTRICAL POWER", label: "ELEC / BAT", x: 24, y: 36 },
+      { id: "APU", label: "APU", x: 77, y: 34 },
+      { id: "INERTIAL / AIR DATA", label: "IRS / INS", x: 78, y: 57 },
+      { id: "AIRCRAFT SYSTEMS", label: "FUEL / HYD", x: 30, y: 70 },
+      { id: "AIRCRAFT SYSTEMS", label: "AIR / ICE / LIGHTS", x: 70, y: 84 }
+    ]
+  };
+
+  function renderHotspots(stage, manufacturer) {
+    const old = stage.querySelector(".gfmms-hotspot-layer");
+    if (old) old.remove();
+    const layer = document.createElement("div");
+    layer.className = "gfmms-hotspot-layer";
+    const groups = HOTSPOT_LAYOUTS[manufacturer] || HOTSPOT_LAYOUTS.airbus;
+    for (const spot of groups) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "gfmms-hotspot";
+      button.textContent = spot.label;
+      button.style.left = spot.x + "%";
+      button.style.top = spot.y + "%";
+      button.title = "Open " + spot.id + " checklist";
+      button.setAttribute("aria-label", "Open " + spot.id + " checklist");
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const root = document.getElementById("gfmms-root");
+        if (!root) return;
+        const heading = root.querySelector("#gfmms-systems-heading");
+        heading.textContent = (MANUFACTURERS[manufacturer] || MANUFACTURERS.unknown).label + " — " + spot.id;
+        renderSystems(root, manufacturer, spot.id);
+        root.querySelector("#gfmms-systems").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        layer.querySelectorAll(".gfmms-hotspot").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+      layer.appendChild(button);
+    }
+    stage.appendChild(layer);
+  }
+
+  function renderSystems(root, manufacturer, filterTitle) {
     const host = root.querySelector("#gfmms-systems");
     if (!host) return;
     const groups = SYSTEM_GROUPS[manufacturer] || SYSTEM_GROUPS.generic;
+    const visibleGroups = filterTitle ? groups.filter(group => group.title === filterTitle) : groups;
     root.querySelector("#gfmms-systems-heading").textContent =
-      (MANUFACTURERS[manufacturer] || MANUFACTURERS.unknown).label + " — OVERHEAD SYSTEMS";
+      (MANUFACTURERS[manufacturer] || MANUFACTURERS.unknown).label + " — " + (filterTitle || "OVERHEAD SYSTEMS");
     host.innerHTML = "";
-    for (const group of groups) {
+    for (const group of visibleGroups) {
       const section = document.createElement("div");
       section.className = "gfmms-system-group";
       const heading = document.createElement("h4");
@@ -534,6 +604,8 @@
       img.alt = meta.photo.caption;
       img.src = meta.photo.url;
       img.referrerPolicy = "no-referrer";
+      const stage = document.createElement("div");
+      stage.className = "gfmms-photo-stage";
       const link = document.createElement("a");
       link.className = "gfmms-photo-link";
       link.href = meta.photo.url;
@@ -547,7 +619,9 @@
         photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
       };
       link.appendChild(img);
-      photoWrap.appendChild(link);
+      stage.appendChild(link);
+      renderHotspots(stage, manufacturer);
+      photoWrap.appendChild(stage);
     } else {
       photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + '<br>No verified photograph available yet.</div>';
     }
