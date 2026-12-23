@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.7
+// @version      1.0.8
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -19,11 +19,11 @@
   window.__GEOFS_MULTI_MANUFACTURER_STARTUP__ = true;
 
   const PHOTO = {
-    airbus: "https://commons.wikimedia.org/wiki/Special:FilePath/Overhead_panel_of_an_Airbus_A320_during_cruise.jpg",
-    boeing: "https://commons.wikimedia.org/wiki/Special:FilePath/B%26W_Overhead_Panel_737NG_%284581155997%29.jpg",
-    bombardier: "https://commons.wikimedia.org/wiki/Special:FilePath/CRJ_cockpit.jpg",
-    embraer: "https://commons.wikimedia.org/wiki/Special:FilePath/Embraer_Legacy_cockpit.jpg",
-    mcdonnellDouglas: "https://commons.wikimedia.org/wiki/Special:FilePath/DC10cockpit.jpg",
+    airbus: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/airbus-a320-a380-overhead.svg",
+    boeing: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/boeing-737-747-overhead.svg",
+    bombardier: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/bombardier-crj-overhead.svg",
+    embraer: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/embraer-legacy-overhead.svg",
+    mcdonnellDouglas: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/mcdonnell-douglas-dc10-md11-overhead.svg",
     generic: ""
   };
 
@@ -318,7 +318,7 @@
         <div id="gfmms-aircraft" style="font-weight:700">Waiting for aircraft…</div>
         <div class="gfmms-row"><span class="gfmms-muted">OVERHEAD PANEL</span><span class="gfmms-pill" id="gfmms-manufacturer">AUTO</span></div>
         <div id="gfmms-photo-wrap"></div>
-        <div class="gfmms-muted" id="gfmms-photo-note">Reference photograph only. This panel image is not a clickable aircraft-system replica.</div>
+        <div class="gfmms-muted" id="gfmms-photo-note">Illustrative simulator reference. Click the panel to open its full-size image; not an operational aircraft-system replica.</div>
         <div class="gfmms-section">
           <h3>MANUFACTURER OVERRIDE</h3>
           <select class="gfmms-select" id="gfmms-manual">
