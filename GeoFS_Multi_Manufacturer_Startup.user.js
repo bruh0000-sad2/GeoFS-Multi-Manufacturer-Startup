@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.6
+// @version      1.0.7
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -286,7 +286,7 @@
       .gfmms-muted{color:#aab8c8;font-size:11px}
       .gfmms-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}
       .gfmms-pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#263b50;color:#bde1ff;font-weight:700;font-size:11px}
-      .gfmms-photo{width:100%;max-height:190px;object-fit:contain;background:#070b10;border:1px solid #39495a;border-radius:8px;margin:8px 0}
+      .gfmms-photo-link{display:block;margin:8px 0;border-radius:8px;cursor:zoom-in;outline-offset:3px}.gfmms-photo-link:focus-visible{outline:2px solid #8bc8ff}.gfmms-photo{display:block;width:100%;max-height:190px;object-fit:contain;background:#070b10;border:1px solid #39495a;border-radius:8px;margin:0}.gfmms-photo-link:hover .gfmms-photo{border-color:#8bc8ff;filter:brightness(1.08)}
       .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
       .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
       .gfmms-section h3{font-size:12px;margin:0 0 8px;color:#cfe4f8;letter-spacing:.5px}
@@ -420,10 +420,18 @@
       img.alt = meta.label + " cockpit overhead reference";
       img.src = meta.photo;
       img.referrerPolicy = "no-referrer";
+      const link = document.createElement("a");
+      link.className = "gfmms-photo-link";
+      link.href = meta.photo;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = "Open full-size " + meta.label + " overhead panel reference";
+      link.setAttribute("aria-label", "Open full-size " + meta.label + " overhead panel reference in a new tab");
       img.onerror = () => {
         photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
       };
-      photoWrap.appendChild(img);
+      link.appendChild(img);
+      photoWrap.appendChild(link);
     } else {
       photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + ' overhead panel<br>Photo reference not yet bundled.</div>';
     }
