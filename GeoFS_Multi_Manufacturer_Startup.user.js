@@ -327,7 +327,10 @@
       .gfmms-hotspot.done{background:#185b49;border-color:#36b48b}
       .gfmms-photo-link:hover .gfmms-photo{filter:brightness(1.04)}
       .gfmms-systems-hint{font-size:10px;color:#9fb3c8;margin:4px 0 8px}
-      #gfmms-fullscreen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05080df5;padding:56px 18px 18px}#gfmms-fullscreen img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#gfmms-fullscreen-close{position:absolute;top:12px;right:16px;border:1px solid #8294a8;border-radius:8px;background:#1b2938;color:#fff;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
+      #gfmms-fullscreen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05080df5;padding:56px 18px 18px}
+      #gfmms-fullscreen .gfmms-fullscreen-stage{width:min(96vw,1500px);height:min(88vh,1000px);display:flex;align-items:center;justify-content:center;border:1px solid #52677d;box-shadow:0 10px 45px #000c}
+      #gfmms-fullscreen .gfmms-fullscreen-photo{width:100%;height:100%;max-height:none;min-height:0;object-fit:contain}
+      #gfmms-fullscreen-close{position:absolute;top:12px;right:16px;border:1px solid #8294a8;border-radius:8px;background:#1b2938;color:#fff;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
       .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
       .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
       .gfmms-system-group{margin:8px 0 12px}.gfmms-system-group h4{margin:0 0 6px;color:#9fc9ec;font-size:11px;letter-spacing:.45px}
@@ -351,7 +354,7 @@
     document.head.appendChild(style);
   }
 
-  function openPanelFullscreen(src, label) {
+  function openPanelFullscreen(src, label, manufacturer) {
     const existing = document.getElementById("gfmms-fullscreen");
     if (existing) existing.remove();
     const overlay = document.createElement("div");
@@ -359,10 +362,15 @@
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", label + " overhead panel fullscreen");
+    const stage = document.createElement("div");
+    stage.className = "gfmms-photo-stage gfmms-fullscreen-stage";
     const image = document.createElement("img");
+    image.className = "gfmms-photo gfmms-fullscreen-photo";
     image.src = src;
     image.alt = label + " cockpit overhead reference";
     image.referrerPolicy = "no-referrer";
+    stage.appendChild(image);
+    renderHotspots(stage, manufacturer);
     const close = document.createElement("button");
     close.id = "gfmms-fullscreen-close";
     close.type = "button";
@@ -379,7 +387,7 @@
       if (event.target === overlay) closeViewer();
     });
     document.addEventListener("keydown", onKeyDown, true);
-    overlay.appendChild(image);
+    overlay.appendChild(stage);
     overlay.appendChild(close);
     document.body.appendChild(overlay);
     close.focus();
@@ -613,7 +621,7 @@
       link.setAttribute("aria-label", "View full-size " + meta.photo.caption + " fullscreen in this tab");
       link.addEventListener("click", event => {
         event.preventDefault();
-        openPanelFullscreen(meta.photo.url, meta.label);
+        openPanelFullscreen(meta.photo.url, meta.label, manufacturer);
       });
       img.onerror = () => {
         photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
