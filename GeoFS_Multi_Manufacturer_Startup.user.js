@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.9
+// @version      1.1.0
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
-// @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
+// @description  Real aircraft photo references, manufacturer switching and model-specific GeoFS engine starter controls.
 // @author       bruh0000-sad2
 // @match        https://www.geo-fs.com/*
 // @match        https://geo-fs.com/*
@@ -18,13 +18,14 @@
   if (window.__GEOFS_MULTI_MANUFACTURER_STARTUP__) return;
   window.__GEOFS_MULTI_MANUFACTURER_STARTUP__ = true;
 
+  // Real Wikimedia Commons photographs; no generated panel illustrations.
   const PHOTO = {
-    airbus: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/airbus-a320-a380-overhead.svg",
-    boeing: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/boeing-737-747-overhead.svg",
-    bombardier: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/bombardier-crj-overhead.svg",
-    embraer: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/embraer-legacy-overhead.svg",
-    mcdonnellDouglas: "https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/assets/overhead/mcdonnell-douglas-dc10-md11-overhead.svg",
-    generic: ""
+    airbus: { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Overhead_panel_of_an_Airbus_A320_during_cruise.jpg", caption: "Airbus A320 overhead panel photograph" },
+    boeing: { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Overhead_Panel_(4870339136).jpg", caption: "Boeing 737 overhead panel photograph" },
+    mcdonnellDouglas: { url: "https://commons.wikimedia.org/wiki/Special:FilePath/DC-10_Cockpit.jpg", caption: "McDonnell Douglas DC-10 full cockpit photograph" },
+    bombardier: { url: "https://commons.wikimedia.org/wiki/Special:FilePath/CRJ_cockpit.jpg", caption: "Bombardier CRJ full cockpit photograph" },
+    embraer: { url: "https://commons.wikimedia.org/wiki/Special:FilePath/Embraer_E195-E2_cockpit.jpg", caption: "Embraer E195-E2 full cockpit photograph" },
+    generic: null
   };
 
   const MANUFACTURERS = {
@@ -257,7 +258,7 @@
     // Four-engine types: Airbus A380, all Boeing 747 variants, A340 and other listed aircraft.
     if (/a380|\b747(?:\s|$)|an 124|an 225|a340|\b707\b|\b720\b|dc 8/.test(s)) return 4;
     // Three-engine types: DC-10 family (including DC-10-40), MD-11 and other trijets.
-    if (/\bdc ?10(?:\s|$)|\bmd ?11\b|l 1011|tristar|yak 42/.test(s)) return 3;
+    if (/\bdc ?10(?:\s*40|\s|$)|\bmd ?11\b|l 1011|tristar|yak 42/.test(s)) return 3;
     if (/a320|a319|a321|a318|a220|a330|a350|737|757|767|777|787|atr 42|atr 72|crj|dash 8|q400|embraer|erj|e170|e175|e190|e195|fokker 70|fokker 100|cessna|piper|king air|saab 340/.test(s)) return 2;
     const candidates = [
       aircraft && aircraft.engines,
@@ -353,7 +354,7 @@
         <div id="gfmms-aircraft" style="font-weight:700">Waiting for aircraft…</div>
         <div class="gfmms-row"><span class="gfmms-muted">OVERHEAD PANEL</span><span class="gfmms-pill" id="gfmms-manufacturer">AUTO</span></div>
         <div id="gfmms-photo-wrap"></div>
-        <div class="gfmms-muted" id="gfmms-photo-note">Illustrative simulator reference. Click the panel to view it fullscreen in this tab; not an operational aircraft-system replica.</div>
+        <div class="gfmms-muted" id="gfmms-photo-note">Real aircraft reference photograph. Some manufacturers show a full cockpit view where an isolated overhead photo is unavailable. Click to view fullscreen.</div>
         <div class="gfmms-section">
           <h3>MANUFACTURER OVERRIDE</h3>
           <select class="gfmms-select" id="gfmms-manual">
@@ -448,21 +449,21 @@
     root.querySelector("#gfmms-count").textContent = count + (count === 1 ? " ENGINE" : " ENGINES");
     root.querySelector("#gfmms-manufacturer").textContent = meta.label;
     const photoWrap = root.querySelector("#gfmms-photo-wrap");
-    if (meta.photo) {
+    if (meta.photo && meta.photo.url) {
       photoWrap.innerHTML = "";
       const img = document.createElement("img");
       img.className = "gfmms-photo";
-      img.alt = meta.label + " cockpit overhead reference";
-      img.src = meta.photo;
+      img.alt = meta.photo.caption;
+      img.src = meta.photo.url;
       img.referrerPolicy = "no-referrer";
       const link = document.createElement("a");
       link.className = "gfmms-photo-link";
-      link.href = meta.photo;
-      link.title = "View full-size " + meta.label + " overhead panel fullscreen";
-      link.setAttribute("aria-label", "View full-size " + meta.label + " overhead panel fullscreen in this tab");
+      link.href = meta.photo.url;
+      link.title = "View full-size " + meta.photo.caption + " fullscreen";
+      link.setAttribute("aria-label", "View full-size " + meta.photo.caption + " fullscreen in this tab");
       link.addEventListener("click", event => {
         event.preventDefault();
-        openPanelFullscreen(meta.photo, meta.label);
+        openPanelFullscreen(meta.photo.url, meta.label);
       });
       img.onerror = () => {
         photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
@@ -470,7 +471,7 @@
       link.appendChild(img);
       photoWrap.appendChild(link);
     } else {
-      photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + ' overhead panel<br>Photo reference not yet bundled.</div>';
+      photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + '<br>No verified photograph available yet.</div>';
     }
 
     const engines = root.querySelector("#gfmms-engines");
