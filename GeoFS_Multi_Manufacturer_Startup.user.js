@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.1
+// @version      1.0.2
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -88,10 +88,10 @@
 
   function detectManufacturer(text) {
     const s = norm(text);
-    // Match model families too: GeoFS community aircraft may omit manufacturer metadata.
+    // GeoFS aircraft labels may use hyphens, spaces, or omit the maker name.
     if (/\batr\b|atr 42|atr 72/.test(s)) return "atr";
     if (/airbus|\ba ?220\b|\ba ?300\b|\ba ?310\b|\ba ?318\b|\ba ?319\b|\ba ?320\b|\ba ?321\b|\ba ?330\b|\ba ?340\b|\ba ?350\b|\ba ?380\b/.test(s)) return "airbus";
-    if (/boeing|\b737\b|\b747\b|\b757\b|\b767\b|\b777\b|\b787\b|\b707\b|\b727\b/.test(s)) return "boeing";
+    if (/boeing|\b737(?:\s|$)|\b747(?:\s|$)|\b757(?:\s|$)|\b767(?:\s|$)|\b777(?:\s|$)|\b787(?:\s|$)|\b707(?:\s|$)|\b727(?:\s|$)/.test(s)) return "boeing";
     if (/mcdonnell|mc donnell|\bmd ?11\b|\bmd ?80\b|\bmd ?90\b|\bdc ?9\b|\bdc ?10\b|\bdc ?8\b/.test(s)) return "mcdonnellDouglas";
     if (/bombardier|\bcrj\b|challenger|global express|dash 8|q400/.test(s)) return "bombardier";
     if (/embraer|\berj\b|\be ?jet\b|\be ?17[05]\b|\be ?19[05]\b|phenom|legacy/.test(s)) return "embraer";
