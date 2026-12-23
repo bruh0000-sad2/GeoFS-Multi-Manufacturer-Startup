@@ -1,6 +1,6 @@
 # GeoFS Multi-Manufacturer Startup
 
-A Tampermonkey userscript prototype for GeoFS. It chooses an overhead-panel **reference image by manufacturer** and builds a model-specific list of simulator engine-start buttons.
+A Tampermonkey userscript for GeoFS. It selects real aircraft photographs by manufacturer, opens them in a fullscreen viewer in the current tab, and builds model-specific simulator engine-start buttons.
 
 ## Install
 
@@ -25,7 +25,7 @@ A Tampermonkey userscript prototype for GeoFS. It chooses an overhead-panel **re
 
 - GeoFS aircraft metadata is not completely uniform across built-in and community aircraft. Automatic detection may need extra aliases for a particular aircraft. Use the manufacturer override if the model is not recognized.
 - The engine buttons call the simulator's `aircraft.startEngines(index)` API. Some aircraft or GeoFS versions may not expose this method.
-- The displayed photos are **reference photographs**, not a fully traced interactive overhead-panel replica. The starter buttons are separate simulator controls.
+- Photos are genuine Wikimedia Commons photographs, not AI-generated panel drawings. Image credits and license information are in `assets/PHOTO_SOURCES.md`. Some manufacturers currently have full-cockpit photos rather than isolated overhead photos. The starter buttons are separate simulator controls.
 - Some manufacturer photo references are cockpit photographs rather than isolated overhead-panel photographs; the image credits identify each source. Missing photos show a placeholder.
 - This is for the GeoFS simulator only, not real-world aircraft operation.
 
