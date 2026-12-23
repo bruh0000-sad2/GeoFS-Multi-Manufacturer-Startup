@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.5
+// @version      1.0.6
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -68,6 +68,103 @@
     }
   }
 
+  function getAircraftId(aircraft) {
+    if (!aircraft) return null;
+    const fields = ["aircraftId", "aircraft_id", "modelId", "model_id", "typeId", "type_id", "id"];
+    const queue = [{ value: aircraft, depth: 0 }];
+    const seen = new WeakSet();
+    while (queue.length) {
+      const item = queue.shift();
+      const obj = item.value;
+      if (!obj || (typeof obj !== "object" && typeof obj !== "function") || seen.has(obj) || item.depth > 2) continue;
+      seen.add(obj);
+      for (const field of fields) {
+        try {
+          const value = obj[field];
+          if ((typeof value === "string" && value.trim()) || (typeof value === "number" && Number.isFinite(value))) {
+            return String(value).trim();
+          }
+        } catch (_) {}
+      }
+      for (const key of ["definition", "config", "data", "metadata", "aircraftData", "info", "options"]) {
+        try {
+          const child = obj[key];
+          if (child && typeof child === "object") queue.push({ value: child, depth: item.depth + 1 });
+        } catch (_) {}
+      }
+    }
+    return null;
+  }
+
+  function getAircraftCatalogueName(aircraftId) {
+    if (aircraftId === null || aircraftId === undefined) return "";
+    const geofs = window.geofs;
+    if (!geofs) return "";
+    const sources = [
+      geofs.aircraftList, geofs.aircrafts, geofs.aircraftData,
+      geofs.aircraft && geofs.aircraft.list,
+      geofs.aircraft && geofs.aircraft.aircraftList,
+      geofs.aircraft && geofs.aircraft.aircrafts,
+      geofs.aircraft && geofs.aircraft.data,
+      window.aircraftList, window.aircraftData
+    ].filter(Boolean);
+    const idFields = ["id", "aircraftId", "aircraft_id", "modelId", "model_id", "typeId", "type_id"];
+    const nameFields = ["name", "aircraftName", "aircraft_name", "displayName", "display_name", "fullName", "full_name", "title", "label", "model"];
+    const target = String(aircraftId);
+    const seen = new WeakSet();
+    const queue = sources.map(value => ({ value, depth: 0 }));
+
+    while (queue.length) {
+      const item = queue.shift();
+      const obj = item.value;
+      if (!obj || typeof obj !== "object" || seen.has(obj) || item.depth > 6) continue;
+      seen.add(obj);
+
+      let matched = false;
+      for (const field of idFields) {
+        try {
+          if (obj[field] !== undefined && String(obj[field]) === target) {
+            matched = true;
+            break;
+          }
+        } catch (_) {}
+      }
+      if (matched) {
+        for (const field of nameFields) {
+          try {
+            if (typeof obj[field] === "string" && obj[field].trim()) return obj[field].trim();
+          } catch (_) {}
+        }
+      }
+
+      // Some GeoFS catalogues are dictionaries keyed by the aircraft ID.
+      try {
+        if (Object.prototype.hasOwnProperty.call(obj, target)) {
+          const entry = obj[target];
+          if (entry && typeof entry === "object") {
+            for (const field of nameFields) {
+              if (typeof entry[field] === "string" && entry[field].trim()) return entry[field].trim();
+            }
+          } else if (typeof entry === "string" && entry.trim()) {
+            return entry.trim();
+          }
+        }
+      } catch (_) {}
+
+      if (item.depth < 6) {
+        let keys = [];
+        try { keys = Object.keys(obj); } catch (_) {}
+        for (const key of keys) {
+          try {
+            const child = obj[key];
+            if (child && typeof child === "object") queue.push({ value: child, depth: item.depth + 1 });
+          } catch (_) {}
+        }
+      }
+    }
+    return "";
+  }
+
   function getAircraftText(aircraft) {
     if (!aircraft) return "";
     const nameValues = [];
@@ -110,9 +207,12 @@
       }
     }
 
-    // Prefer the aircraft's actual display/name field. Never use catalogue IDs as model names.
+    // Prefer a direct display name, then resolve the instance ID against GeoFS aircraft catalogue data.
     const names = [...new Set(nameValues)];
     if (names.length) return names.join(" ");
+    const aircraftId = getAircraftId(aircraft);
+    const catalogueName = getAircraftCatalogueName(aircraftId);
+    if (catalogueName) return catalogueName;
     return [...new Set(fallbackValues)].join(" ");
   }
 
@@ -298,7 +398,8 @@
     const changedManufacturer = manufacturer !== state.manufacturer;
     if (changedModel || changedManufacturer) {
       state.aircraftKey = key;
-      state.detectedName = formatAircraftName(text);
+      const aircraftId = getAircraftId(aircraft);
+      state.detectedName = text ? formatAircraftName(text) : (aircraftId !== null ? "Loading aircraft data (ID: " + aircraftId + ")…" : "Waiting for aircraft…");
       state.engineCount = count;
       state.manufacturer = manufacturer;
       state.switches = Object.create(null);
@@ -348,7 +449,7 @@
     render();
     window.setInterval(() => {
       const aircraft = getAircraft();
-      const key = norm(getAircraftText(aircraft)) || "no-aircraft";
+      const key = norm(getAircraftText(aircraft)) || ("aircraft-id-" + (getAircraftId(aircraft) ?? "unknown"));
       const detected = state.manualManufacturer === "auto" ? detectManufacturer(getAircraftText(aircraft)) : state.manualManufacturer;
       if (key !== state.aircraftKey || detected !== state.manufacturer) render();
       else {
