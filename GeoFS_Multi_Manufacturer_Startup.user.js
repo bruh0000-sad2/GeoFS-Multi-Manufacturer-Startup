@@ -109,6 +109,19 @@
     return [...new Set(values.filter(Boolean))].join(" ");
   }
 
+  function formatAircraftName(text) {
+    const s = norm(text);
+    if (/\\b737\\s*700\\b/.test(s)) return "Boeing 737-700";
+    if (/\\b737\\s*800\\b/.test(s)) return "Boeing 737-800";
+    if (/\\b747\\s*400\\b/.test(s)) return "Boeing 747-400";
+    if (/\\b747\\s*8\\b/.test(s)) return "Boeing 747-8";
+    if (/\\ba\\s*380\\b/.test(s)) return "Airbus A380";
+    if (/\\bdc\\s*10\\s*40\\b/.test(s)) return "McDonnell Douglas DC-10-40";
+    if (/\\bdc\\s*10\\b/.test(s)) return "McDonnell Douglas DC-10";
+    if (/\\bmd\\s*11\\b/.test(s)) return "McDonnell Douglas MD-11";
+    return text || "Waiting for aircraft…";
+  }
+
   function detectManufacturer(text) {
     const s = norm(text);
     // GeoFS aircraft labels may use hyphens, spaces, or omit the maker name.
@@ -278,7 +291,7 @@
     const changedManufacturer = manufacturer !== state.manufacturer;
     if (changedModel || changedManufacturer) {
       state.aircraftKey = key;
-      state.detectedName = text || "Waiting for aircraft…";
+      state.detectedName = formatAircraftName(text);
       state.engineCount = count;
       state.manufacturer = manufacturer;
       state.switches = Object.create(null);
