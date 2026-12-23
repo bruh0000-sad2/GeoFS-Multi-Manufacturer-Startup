@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.1.0
+// @version      1.2.0
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
-// @description  Real aircraft photo references, manufacturer switching and model-specific GeoFS engine starter controls.
+// @description  Manufacturer-specific overhead systems reference checklist and GeoFS engine starter controls.
 // @author       bruh0000-sad2
 // @match        https://www.geo-fs.com/*
 // @match        https://geo-fs.com/*
@@ -47,6 +47,37 @@
     antonov: { label: "ANTONOV", photo: "" },
     atr: { label: "AIRBUS (ATR)", photo: PHOTO.airbus },
     unknown: { label: "UNKNOWN MANUFACTURER", photo: "" }
+  };
+
+  const SYSTEM_GROUPS = {
+    airbus: [
+      { title: "ELECTRICAL POWER", items: ["External power", "BAT 1", "BAT 2", "GEN 1", "GEN 2", "APU GEN", "Emergency electrical power"] },
+      { title: "FIRE PROTECTION", items: ["ENG 1 fire test", "APU fire test", "ENG 2 fire test", "Cargo smoke test"] },
+      { title: "APU", items: ["APU MASTER", "APU START", "APU BLEED"] },
+      { title: "ADIRS", items: ["ADR 1", "ADR 2", "ADR 3", "IR 1", "IR 2", "IR 3"] },
+      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic systems", "Pneumatic / bleed air", "Air conditioning", "Pressurisation", "Probe / window heat", "Anti-ice", "Exterior lights", "Seat belts / no smoking"] }
+    ],
+    boeing: [
+      { title: "ELECTRICAL POWER", items: ["External power", "Battery", "GEN 1", "GEN 2", "APU GEN", "Standby power"] },
+      { title: "FIRE PROTECTION", items: ["Engine 1 fire test", "APU fire test", "Engine 2 fire test", "Wheel well fire test"] },
+      { title: "APU", items: ["APU switch", "APU START", "APU BLEED"] },
+      { title: "IRS", items: ["IRS L", "IRS R", "IRS mode selectors"] },
+      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic pumps", "Packs / bleed air", "Pressurisation", "Window heat", "Anti-ice", "Passenger signs", "Exterior lights"] }
+    ],
+    mcdonnellDouglas: [
+      { title: "ELECTRICAL POWER", items: ["External power", "Battery power", "AC generators", "APU generator", "Standby electrical power"] },
+      { title: "FIRE PROTECTION", items: ["Engine 1 fire test", "Engine 2 fire test", "Engine 3 fire test", "APU fire test"] },
+      { title: "APU", items: ["APU control", "APU start", "APU generator"] },
+      { title: "INERTIAL / AIR DATA", items: ["IRS / INS 1", "IRS / INS 2", "Air data reference"] },
+      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic systems", "Pneumatic / bleed air", "Air conditioning", "Pressurisation", "Window heat", "Anti-ice", "Exterior lights", "Passenger signs"] }
+    ],
+    generic: [
+      { title: "ELECTRICAL POWER", items: ["External power", "Battery", "Generators"] },
+      { title: "FIRE PROTECTION", items: ["Fire detection test"] },
+      { title: "APU", items: ["APU controls"] },
+      { title: "INERTIAL / AIR DATA", items: ["IRS / ADIRS"] },
+      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulics", "Air conditioning", "Anti-ice", "Exterior lights"] }
+    ]
   };
 
   const state = {
@@ -291,6 +322,10 @@
       #gfmms-fullscreen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05080df5;padding:56px 18px 18px}#gfmms-fullscreen img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#gfmms-fullscreen-close{position:absolute;top:12px;right:16px;border:1px solid #8294a8;border-radius:8px;background:#1b2938;color:#fff;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
       .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
       .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
+      .gfmms-system-group{margin:8px 0 12px}.gfmms-system-group h4{margin:0 0 6px;color:#9fc9ec;font-size:11px;letter-spacing:.45px}
+      .gfmms-system-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #293848}
+      .gfmms-system-row span{font-size:12px}.gfmms-system-row button{min-width:104px;padding:5px 7px;font-size:10px}
+      .gfmms-system-row button.checked{background:#185b49;border-color:#36b48b}
       .gfmms-section h3{font-size:12px;margin:0 0 8px;color:#cfe4f8;letter-spacing:.5px}
       .gfmms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
       .gfmms-btn{border:1px solid #52677d;background:#26384a;color:#f2f7fc;border-radius:7px;padding:8px 9px;cursor:pointer;font-weight:600}
@@ -356,6 +391,11 @@
         <div id="gfmms-photo-wrap"></div>
         <div class="gfmms-muted" id="gfmms-photo-note">Real aircraft reference photograph. Some manufacturers show a full cockpit view where an isolated overhead photo is unavailable. Click to view fullscreen.</div>
         <div class="gfmms-section">
+          <h3 id="gfmms-systems-heading">OVERHEAD SYSTEMS — REFERENCE CHECKLIST</h3>
+          <div id="gfmms-systems"></div>
+          <div class="gfmms-warning">These are clickable simulator checklist markers only. They do not operate real aircraft systems or change GeoFS electrical, fire, APU, ADIRS/IRS, fuel, hydraulic or pneumatic systems.</div>
+        </div>
+        <div class="gfmms-section">
           <h3>MANUFACTURER OVERRIDE</h3>
           <select class="gfmms-select" id="gfmms-manual">
             <option value="auto">Automatic detection</option>
@@ -420,6 +460,44 @@
     }
   }
 
+
+  function renderSystems(root, manufacturer) {
+    const host = root.querySelector("#gfmms-systems");
+    if (!host) return;
+    const groups = SYSTEM_GROUPS[manufacturer] || SYSTEM_GROUPS.generic;
+    root.querySelector("#gfmms-systems-heading").textContent =
+      (MANUFACTURERS[manufacturer] || MANUFACTURERS.unknown).label + " — OVERHEAD SYSTEMS";
+    host.innerHTML = "";
+    for (const group of groups) {
+      const section = document.createElement("div");
+      section.className = "gfmms-system-group";
+      const heading = document.createElement("h4");
+      heading.textContent = group.title;
+      section.appendChild(heading);
+      for (const item of group.items) {
+        const key = manufacturer + "::" + item;
+        const row = document.createElement("div");
+        row.className = "gfmms-system-row";
+        const label = document.createElement("span");
+        label.textContent = item;
+        const button = document.createElement("button");
+        const checked = !!state.switches[key];
+        button.type = "button";
+        button.className = "gfmms-btn" + (checked ? " checked" : "");
+        button.textContent = checked ? "✓ CHECKED" : "MARK CHECKED";
+        button.setAttribute("aria-pressed", checked ? "true" : "false");
+        button.addEventListener("click", () => {
+          state.switches[key] = !state.switches[key];
+          renderSystems(root, manufacturer);
+        });
+        row.appendChild(label);
+        row.appendChild(button);
+        section.appendChild(row);
+      }
+      host.appendChild(section);
+    }
+  }
+
   function render() {
     const aircraft = getAircraft();
     const text = getAircraftText(aircraft);
@@ -473,6 +551,8 @@
     } else {
       photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + '<br>No verified photograph available yet.</div>';
     }
+
+    renderSystems(root, manufacturer);
 
     const engines = root.querySelector("#gfmms-engines");
     engines.innerHTML = "";
