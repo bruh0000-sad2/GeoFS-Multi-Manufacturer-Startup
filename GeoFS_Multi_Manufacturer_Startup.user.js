@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.8
+// @version      1.0.9
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -287,6 +287,7 @@
       .gfmms-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}
       .gfmms-pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#263b50;color:#bde1ff;font-weight:700;font-size:11px}
       .gfmms-photo-link{display:block;margin:8px 0;border-radius:8px;cursor:zoom-in;outline-offset:3px}.gfmms-photo-link:focus-visible{outline:2px solid #8bc8ff}.gfmms-photo{display:block;width:100%;max-height:190px;object-fit:contain;background:#070b10;border:1px solid #39495a;border-radius:8px;margin:0}.gfmms-photo-link:hover .gfmms-photo{border-color:#8bc8ff;filter:brightness(1.08)}
+      #gfmms-fullscreen{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#05080df5;padding:56px 18px 18px}#gfmms-fullscreen img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}#gfmms-fullscreen-close{position:absolute;top:12px;right:16px;border:1px solid #8294a8;border-radius:8px;background:#1b2938;color:#fff;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer}
       .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
       .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
       .gfmms-section h3{font-size:12px;margin:0 0 8px;color:#cfe4f8;letter-spacing:.5px}
@@ -306,6 +307,40 @@
     document.head.appendChild(style);
   }
 
+  function openPanelFullscreen(src, label) {
+    const existing = document.getElementById("gfmms-fullscreen");
+    if (existing) existing.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "gfmms-fullscreen";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", label + " overhead panel fullscreen");
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = label + " cockpit overhead reference";
+    image.referrerPolicy = "no-referrer";
+    const close = document.createElement("button");
+    close.id = "gfmms-fullscreen-close";
+    close.type = "button";
+    close.textContent = "CLOSE ✕";
+    const closeViewer = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+    const onKeyDown = event => {
+      if (event.key === "Escape") closeViewer();
+    };
+    close.addEventListener("click", closeViewer);
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeViewer();
+    });
+    document.addEventListener("keydown", onKeyDown, true);
+    overlay.appendChild(image);
+    overlay.appendChild(close);
+    document.body.appendChild(overlay);
+    close.focus();
+  }
+
   function buildUI() {
     if (document.getElementById("gfmms-root")) return;
     ensureStyles();
@@ -318,7 +353,7 @@
         <div id="gfmms-aircraft" style="font-weight:700">Waiting for aircraft…</div>
         <div class="gfmms-row"><span class="gfmms-muted">OVERHEAD PANEL</span><span class="gfmms-pill" id="gfmms-manufacturer">AUTO</span></div>
         <div id="gfmms-photo-wrap"></div>
-        <div class="gfmms-muted" id="gfmms-photo-note">Illustrative simulator reference. Click the panel to open its full-size image; not an operational aircraft-system replica.</div>
+        <div class="gfmms-muted" id="gfmms-photo-note">Illustrative simulator reference. Click the panel to view it fullscreen in this tab; not an operational aircraft-system replica.</div>
         <div class="gfmms-section">
           <h3>MANUFACTURER OVERRIDE</h3>
           <select class="gfmms-select" id="gfmms-manual">
@@ -423,10 +458,12 @@
       const link = document.createElement("a");
       link.className = "gfmms-photo-link";
       link.href = meta.photo;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.title = "Open full-size " + meta.label + " overhead panel reference";
-      link.setAttribute("aria-label", "Open full-size " + meta.label + " overhead panel reference in a new tab");
+      link.title = "View full-size " + meta.label + " overhead panel fullscreen";
+      link.setAttribute("aria-label", "View full-size " + meta.label + " overhead panel fullscreen in this tab");
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        openPanelFullscreen(meta.photo, meta.label);
+      });
       img.onerror = () => {
         photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
       };
