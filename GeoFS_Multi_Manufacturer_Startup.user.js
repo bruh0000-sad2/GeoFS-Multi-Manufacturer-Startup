@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.0
+// @version      1.0.1
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -70,40 +70,42 @@
 
   function getAircraftText(aircraft) {
     if (!aircraft) return "";
-    const values = [
-      aircraft.name, aircraft.label, aircraft.title, aircraft.fullName,
-      aircraft.aircraftName, aircraft.displayName, aircraft.manufacturer,
-      aircraft.icao, aircraft.id, aircraft.model
-    ];
-    try {
-      if (aircraft.definition) {
-        values.push(aircraft.definition.name, aircraft.definition.label,
-          aircraft.definition.manufacturer, aircraft.definition.icao);
+    const values = [];
+    const fields = ["name","label","title","fullName","full_name","aircraftName","displayName","manufacturer","icao","id","model","type","description","shortName","short_name"];
+    const objects = [aircraft, aircraft.definition, aircraft.config, aircraft.data, aircraft.metadata, aircraft.aircraftData, aircraft.aircraft, aircraft.info, aircraft.options];
+    for (const obj of objects) {
+      if (!obj || (typeof obj !== "object" && typeof obj !== "function")) continue;
+      for (const field of fields) {
+        try {
+          const value = obj[field];
+          if (typeof value === "string" || typeof value === "number") values.push(String(value));
+        } catch (_) {}
       }
-    } catch (_) {}
-    return values.filter(Boolean).join(" ");
+    }
+    try { if (aircraft.constructor && aircraft.constructor.name) values.push(aircraft.constructor.name); } catch (_) {}
+    return [...new Set(values.filter(Boolean))].join(" ");
   }
 
   function detectManufacturer(text) {
     const s = norm(text);
-    // ATR intentionally uses the Airbus panel, as requested.
+    // Match model families too: GeoFS community aircraft may omit manufacturer metadata.
     if (/\batr\b|atr 42|atr 72/.test(s)) return "atr";
-    if (/airbus|a220|a300|a310|a318|a319|a320|a321|a330|a340|a350|a380/.test(s)) return "airbus";
-    if (/boeing|\b737\b|\b747\b|\b757\b|\b767\b|\b777\b|\b787\b/.test(s)) return "boeing";
-    if (/mcdonnell|mc donnell|md 11|md 80|md 90|dc 9|dc 10|dc 8|dc 8/.test(s)) return "mcdonnellDouglas";
-    if (/bombardier|crj|challenger|global express|dash 8|q400/.test(s)) return "bombardier";
-    if (/embraer|embraer|\berj\b|\be jet\b|e170|e175|e190|e195|phenom|legacy/.test(s)) return "embraer";
+    if (/airbus|\ba ?220\b|\ba ?300\b|\ba ?310\b|\ba ?318\b|\ba ?319\b|\ba ?320\b|\ba ?321\b|\ba ?330\b|\ba ?340\b|\ba ?350\b|\ba ?380\b/.test(s)) return "airbus";
+    if (/boeing|\b737\b|\b747\b|\b757\b|\b767\b|\b777\b|\b787\b|\b707\b|\b727\b/.test(s)) return "boeing";
+    if (/mcdonnell|mc donnell|\bmd ?11\b|\bmd ?80\b|\bmd ?90\b|\bdc ?9\b|\bdc ?10\b|\bdc ?8\b/.test(s)) return "mcdonnellDouglas";
+    if (/bombardier|\bcrj\b|challenger|global express|dash 8|q400/.test(s)) return "bombardier";
+    if (/embraer|\berj\b|\be ?jet\b|\be ?17[05]\b|\be ?19[05]\b|phenom|legacy/.test(s)) return "embraer";
     if (/cessna|citation|172 skyhawk|208 caravan/.test(s)) return "cessna";
-    if (/piper|cherokee|seneca|pa 28|pa 34/.test(s)) return "piper";
+    if (/piper|cherokee|seneca|pa ?28|pa ?34/.test(s)) return "piper";
     if (/beechcraft|king air|baron|bonanza/.test(s)) return "beechcraft";
-    if (/saab|340b|2000/.test(s)) return "saab";
-    if (/fokker|f 27|f 28|f 50|f 70|f 100/.test(s)) return "fokker";
-    if (/bae|british aerospace|avro|146|j 41|jetstream/.test(s)) return "bae";
-    if (/de havilland|dash 7|dash 8|dhc/.test(s)) return "dehavilland";
-    if (/lockheed|l 1011|tristar|constellation|hercules/.test(s)) return "lockheed";
+    if (/saab|\b340b?\b|\b2000\b/.test(s)) return "saab";
+    if (/fokker|\bf ?27\b|\bf ?28\b|\bf ?50\b|\bf ?70\b|\bf ?100\b/.test(s)) return "fokker";
+    if (/bae|british aerospace|avro|\b146\b|jetstream/.test(s)) return "bae";
+    if (/de havilland|dash 7|\bdhc\b/.test(s)) return "dehavilland";
+    if (/lockheed|l ?1011|tristar|constellation|hercules/.test(s)) return "lockheed";
     if (/douglas/.test(s)) return "douglas";
-    if (/tupolev|tu 154|tu 134|tu 204/.test(s)) return "tupolev";
-    if (/antonov|an 2|an 24|an 124|an 225/.test(s)) return "antonov";
+    if (/tupolev|tu ?154|tu ?134|tu ?204/.test(s)) return "tupolev";
+    if (/antonov|an ?2|an ?24|an ?124|an ?225/.test(s)) return "antonov";
     return "unknown";
   }
 
