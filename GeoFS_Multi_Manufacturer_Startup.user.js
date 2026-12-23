@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.0.3
+// @version      1.0.4
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
@@ -71,18 +71,41 @@
   function getAircraftText(aircraft) {
     if (!aircraft) return "";
     const values = [];
-    const fields = ["name","label","title","fullName","full_name","aircraftName","displayName","manufacturer","icao","id","model","type","description","shortName","short_name"];
-    const objects = [aircraft, aircraft.definition, aircraft.config, aircraft.data, aircraft.metadata, aircraft.aircraftData, aircraft.aircraft, aircraft.info, aircraft.options];
-    for (const obj of objects) {
-      if (!obj || (typeof obj !== "object" && typeof obj !== "function")) continue;
+    const fields = ["name","label","title","fullName","full_name","aircraftName","displayName","manufacturer","icao","id","model","type","description","shortName","short_name","fileName","filename","aircraftId","aircraft_id"];
+    const queue = [{ value: aircraft, depth: 0 }];
+    const seen = new WeakSet();
+    while (queue.length) {
+      const item = queue.shift();
+      const obj = item.value;
+      if (!obj || (typeof obj !== "object" && typeof obj !== "function") || seen.has(obj) || item.depth > 3) continue;
+      seen.add(obj);
       for (const field of fields) {
         try {
           const value = obj[field];
           if (typeof value === "string" || typeof value === "number") values.push(String(value));
+          else if (value && typeof value === "object") queue.push({ value, depth: item.depth + 1 });
         } catch (_) {}
+      }
+      if (item.depth < 3) {
+        for (const key of ["definition","config","data","metadata","aircraftData","aircraft","info","options","modelData","specs"]) {
+          try {
+            const child = obj[key];
+            if (child && typeof child === "object") queue.push({ value: child, depth: item.depth + 1 });
+          } catch (_) {}
+        }
       }
     }
     try { if (aircraft.constructor && aircraft.constructor.name) values.push(aircraft.constructor.name); } catch (_) {}
+
+    // GeoFS can expose the selected aircraft as a numeric catalogue ID instead of a model name.
+    // In this installation, aircraft ID 3 is the Boeing 737-700.
+    const numericIds = [aircraft.id, aircraft.aircraftId, aircraft.aircraft_id,
+      aircraft.definition && aircraft.definition.id,
+      aircraft.definition && aircraft.definition.aircraftId];
+    const has737Name = values.some(value => /737\s*[- ]?\s*700/i.test(value));
+    if (!has737Name && numericIds.some(value => String(value).trim() === "3")) {
+      values.push("Boeing 737-700");
+    }
     return [...new Set(values.filter(Boolean))].join(" ");
   }
 
