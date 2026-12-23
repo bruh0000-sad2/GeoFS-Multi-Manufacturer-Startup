@@ -92,7 +92,7 @@
     if (/\batr\b|atr 42|atr 72/.test(s)) return "atr";
     if (/airbus|\ba ?220\b|\ba ?300\b|\ba ?310\b|\ba ?318\b|\ba ?319\b|\ba ?320\b|\ba ?321\b|\ba ?330\b|\ba ?340\b|\ba ?350\b|\ba ?380\b/.test(s)) return "airbus";
     if (/boeing|\b737(?:\s|$)|\b747(?:\s|$)|\b757(?:\s|$)|\b767(?:\s|$)|\b777(?:\s|$)|\b787(?:\s|$)|\b707(?:\s|$)|\b727(?:\s|$)/.test(s)) return "boeing";
-    if (/mcdonnell|mc donnell|\bmd ?11\b|\bmd ?80\b|\bmd ?90\b|\bdc ?9\b|\bdc ?10\b|\bdc ?8\b/.test(s)) return "mcdonnellDouglas";
+    if (/mcdonnell|mc donnell|\bmd ?11\b|\bmd ?80\b|\bmd ?90\b|\bdc ?9\b|\bdc ?10(?:\s|$)|\bdc ?8\b/.test(s)) return "mcdonnellDouglas";
     if (/bombardier|\bcrj\b|challenger|global express|dash 8|q400/.test(s)) return "bombardier";
     if (/embraer|\berj\b|\be ?jet\b|\be ?17[05]\b|\be ?19[05]\b|phenom|legacy/.test(s)) return "embraer";
     if (/cessna|citation|172 skyhawk|208 caravan/.test(s)) return "cessna";
@@ -111,9 +111,10 @@
 
   function detectEngineCount(aircraft, text) {
     const s = norm(text);
-    // Model-specific known configurations; do not infer engine count from manufacturer.
-    if (/a380|747|\b747\b|an 124|an 225|a340|\b707\b|\b720\b|dc 8/.test(s)) return 4;
-    if (/dc 10|md 11|l 1011|tristar|yak 42/.test(s)) return 3;
+    // Four-engine types: Airbus A380, all Boeing 747 variants, A340 and other listed aircraft.
+    if (/a380|\b747(?:\s|$)|an 124|an 225|a340|\b707\b|\b720\b|dc 8/.test(s)) return 4;
+    // Three-engine types: DC-10 family (including DC-10-40), MD-11 and other trijets.
+    if (/\bdc ?10(?:\s|$)|\bmd ?11\b|l 1011|tristar|yak 42/.test(s)) return 3;
     if (/a320|a319|a321|a318|a220|a330|a350|737|757|767|777|787|atr 42|atr 72|crj|dash 8|q400|embraer|erj|e170|e175|e190|e195|fokker 70|fokker 100|cessna|piper|king air|saab 340/.test(s)) return 2;
     const candidates = [
       aircraft && aircraft.engines,
