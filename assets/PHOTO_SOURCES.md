@@ -1,13 +1,13 @@
 # Photo references and attribution
 
-The userscript loads these reference photographs from Wikimedia Commons using the Commons `Special:FilePath` redirect. They are not copied into this repository as binary files; this keeps the repository lightweight and preserves the original file pages and licensing metadata.
+The userscript now displays real photographs hosted by Wikimedia Commons using the Commons `Special:FilePath` redirect. No generated panel illustrations are used by the userscript. The images are loaded from their original Commons files rather than copied into this repository.
 
-| Manufacturer group | File / subject | Source page | License / notes |
+| Manufacturer group | Photograph used | Source page | License / author |
 |---|---|---|---|
-| Airbus (also used for ATR by user-requested override) | Airbus A320 overhead panel during cruise | https://commons.wikimedia.org/wiki/File:Overhead_panel_of_an_Airbus_A320_during_cruise.jpg | CC BY-SA 3.0; author Olivier Cleynen |
-| Boeing | Boeing 737 NG overhead panel | https://commons.wikimedia.org/wiki/File:B%26W_Overhead_Panel_737NG_(4581155997).jpg | CC BY-SA 2.0; author Shawn (Airdrie) |
-| Bombardier | CRJ cockpit reference | https://commons.wikimedia.org/wiki/File:CRJ_cockpit.jpg | CC BY-SA 2.5; author Dmitry Denisenkov |
-| Embraer | Embraer Legacy cockpit reference | https://commons.wikimedia.org/wiki/File:Embraer_Legacy_cockpit.jpg | CC BY-SA 2.0; author Martin Rottler |
-| McDonnell Douglas | DC-10-40 cockpit reference | https://commons.wikimedia.org/wiki/File:DC10cockpit.jpg | Public domain, released by uploader |
+| Airbus (also ATR, per requested manufacturer mapping) | Airbus A320 overhead panel during cruise | https://commons.wikimedia.org/wiki/File:Overhead_panel_of_an_Airbus_A320_during_cruise.jpg | CC BY-SA 3.0; Olivier Cleynen |
+| Boeing | Boeing 737 overhead panel | https://commons.wikimedia.org/wiki/File:Overhead_Panel_(4870339136).jpg | CC BY-SA 2.0; Shawn from Airdrie |
+| McDonnell Douglas | DC-10 cockpit (full cockpit view, not an isolated overhead photograph) | https://commons.wikimedia.org/wiki/File:DC-10_Cockpit.jpg | See the Commons file page for attribution and license |
+| Bombardier | CRJ200 cockpit (full cockpit view, not an isolated overhead photograph) | https://commons.wikimedia.org/wiki/File:CRJ_cockpit.jpg | CC BY-SA 3.0 and GFDL; Stefano Nicolucci |
+| Embraer | E195-E2 cockpit (full cockpit view, not an isolated overhead photograph) | https://commons.wikimedia.org/wiki/File:Embraer_E195-E2_cockpit.jpg | CC BY 4.0; EneasMx |
 
-Please check each source page for current license terms before redistributing modified copies. The Bombardier, Embraer and McDonnell Douglas photos show cockpit references, not isolated overhead-panel photographs. They are clearly labeled as reference imagery in the userscript.
+The Airbus and Boeing entries are overhead-panel photographs. The McDonnell Douglas, Bombardier and Embraer entries are real cockpit photographs, not isolated overhead-panel photographs; the userscript captions identify them honestly. Check the source page for full license terms and attribution before redistributing copies.
