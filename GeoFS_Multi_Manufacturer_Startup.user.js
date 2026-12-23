@@ -1,0 +1,319 @@
+// ==UserScript==
+// @name         GeoFS Multi-Manufacturer Startup
+// @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
+// @version      1.0.0
+// @description  Manufacturer-based overhead panel references and model-specific engine starter controls for GeoFS.
+// @author       bruh0000-sad2
+// @match        https://www.geo-fs.com/*
+// @match        https://geo-fs.com/*
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+
+(() => {
+  "use strict";
+
+  if (window.__GEOFS_MULTI_MANUFACTURER_STARTUP__) return;
+  window.__GEOFS_MULTI_MANUFACTURER_STARTUP__ = true;
+
+  const PHOTO = {
+    airbus: "https://commons.wikimedia.org/wiki/Special:FilePath/Overhead_panel_of_an_Airbus_A320_during_cruise.jpg",
+    boeing: "https://commons.wikimedia.org/wiki/Special:FilePath/B%26W_Overhead_Panel_737NG_%284581155997%29.jpg",
+    bombardier: "https://commons.wikimedia.org/wiki/Special:FilePath/CRJ_cockpit.jpg",
+    embraer: "https://commons.wikimedia.org/wiki/Special:FilePath/Embraer_Legacy_cockpit.jpg",
+    mcdonnellDouglas: "https://commons.wikimedia.org/wiki/Special:FilePath/DC10cockpit.jpg",
+    generic: ""
+  };
+
+  const MANUFACTURERS = {
+    airbus: { label: "AIRBUS", photo: PHOTO.airbus },
+    boeing: { label: "BOEING", photo: PHOTO.boeing },
+    mcdonnellDouglas: { label: "McDONNELL DOUGLAS", photo: PHOTO.mcdonnellDouglas },
+    bombardier: { label: "BOMBARDIER", photo: PHOTO.bombardier },
+    embraer: { label: "EMBRAER", photo: PHOTO.embraer },
+    cessna: { label: "CESSNA", photo: "" },
+    piper: { label: "PIPER", photo: "" },
+    beechcraft: { label: "BEECHCRAFT", photo: "" },
+    saab: { label: "SAAB", photo: "" },
+    fokker: { label: "FOKKER", photo: "" },
+    bae: { label: "BAE SYSTEMS", photo: "" },
+    dehavilland: { label: "DE HAVILLAND", photo: "" },
+    lockheed: { label: "LOCKHEED", photo: "" },
+    douglas: { label: "DOUGLAS", photo: PHOTO.mcdonnellDouglas },
+    tupolev: { label: "TUPOLEV", photo: "" },
+    antonov: { label: "ANTONOV", photo: "" },
+    atr: { label: "AIRBUS (ATR)", photo: PHOTO.airbus },
+    unknown: { label: "UNKNOWN MANUFACTURER", photo: "" }
+  };
+
+  const state = {
+    aircraftKey: "",
+    manufacturer: "unknown",
+    engineCount: 2,
+    detectedName: "Waiting for aircraft…",
+    manualManufacturer: "auto",
+    open: true,
+    switches: Object.create(null)
+  };
+
+  const norm = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+  function getAircraft() {
+    try {
+      return window.geofs && window.geofs.aircraft && window.geofs.aircraft.instance || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getAircraftText(aircraft) {
+    if (!aircraft) return "";
+    const values = [
+      aircraft.name, aircraft.label, aircraft.title, aircraft.fullName,
+      aircraft.aircraftName, aircraft.displayName, aircraft.manufacturer,
+      aircraft.icao, aircraft.id, aircraft.model
+    ];
+    try {
+      if (aircraft.definition) {
+        values.push(aircraft.definition.name, aircraft.definition.label,
+          aircraft.definition.manufacturer, aircraft.definition.icao);
+      }
+    } catch (_) {}
+    return values.filter(Boolean).join(" ");
+  }
+
+  function detectManufacturer(text) {
+    const s = norm(text);
+    // ATR intentionally uses the Airbus panel, as requested.
+    if (/\batr\b|atr 42|atr 72/.test(s)) return "atr";
+    if (/airbus|a220|a300|a310|a318|a319|a320|a321|a330|a340|a350|a380/.test(s)) return "airbus";
+    if (/boeing|\b737\b|\b747\b|\b757\b|\b767\b|\b777\b|\b787\b/.test(s)) return "boeing";
+    if (/mcdonnell|mc donnell|md 11|md 80|md 90|dc 9|dc 10|dc 8|dc 8/.test(s)) return "mcdonnellDouglas";
+    if (/bombardier|crj|challenger|global express|dash 8|q400/.test(s)) return "bombardier";
+    if (/embraer|embraer|\berj\b|\be jet\b|e170|e175|e190|e195|phenom|legacy/.test(s)) return "embraer";
+    if (/cessna|citation|172 skyhawk|208 caravan/.test(s)) return "cessna";
+    if (/piper|cherokee|seneca|pa 28|pa 34/.test(s)) return "piper";
+    if (/beechcraft|king air|baron|bonanza/.test(s)) return "beechcraft";
+    if (/saab|340b|2000/.test(s)) return "saab";
+    if (/fokker|f 27|f 28|f 50|f 70|f 100/.test(s)) return "fokker";
+    if (/bae|british aerospace|avro|146|j 41|jetstream/.test(s)) return "bae";
+    if (/de havilland|dash 7|dash 8|dhc/.test(s)) return "dehavilland";
+    if (/lockheed|l 1011|tristar|constellation|hercules/.test(s)) return "lockheed";
+    if (/douglas/.test(s)) return "douglas";
+    if (/tupolev|tu 154|tu 134|tu 204/.test(s)) return "tupolev";
+    if (/antonov|an 2|an 24|an 124|an 225/.test(s)) return "antonov";
+    return "unknown";
+  }
+
+  function detectEngineCount(aircraft, text) {
+    const s = norm(text);
+    // Model-specific known configurations; do not infer engine count from manufacturer.
+    if (/a380|747|\b747\b|an 124|an 225|a340|\b707\b|\b720\b|dc 8/.test(s)) return 4;
+    if (/dc 10|md 11|l 1011|tristar|yak 42/.test(s)) return 3;
+    if (/a320|a319|a321|a318|a220|a330|a350|737|757|767|777|787|atr 42|atr 72|crj|dash 8|q400|embraer|erj|e170|e175|e190|e195|fokker 70|fokker 100|cessna|piper|king air|saab 340/.test(s)) return 2;
+    const candidates = [
+      aircraft && aircraft.engines,
+      aircraft && aircraft.engineCount,
+      aircraft && aircraft.numberOfEngines,
+      aircraft && aircraft.engine && aircraft.engine.count
+    ];
+    for (const candidate of candidates) {
+      if (Array.isArray(candidate) && candidate.length) return Math.max(1, Math.min(8, candidate.length));
+      const n = Number(candidate);
+      if (Number.isFinite(n) && n >= 1 && n <= 8) return Math.round(n);
+    }
+    return 2;
+  }
+
+  function ensureStyles() {
+    if (document.getElementById("gfmms-style")) return;
+    const style = document.createElement("style");
+    style.id = "gfmms-style";
+    style.textContent = `
+      #gfmms-root{position:fixed;right:14px;top:90px;z-index:999999;width:min(390px,calc(100vw - 28px));max-height:calc(100vh - 110px);color:#eaf0f7;background:#111923;border:1px solid #405064;border-radius:12px;box-shadow:0 10px 34px #0009;font:13px/1.4 Arial,sans-serif;overflow:hidden}
+      #gfmms-root *{box-sizing:border-box}
+      #gfmms-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#1b2938;border-bottom:1px solid #405064}
+      #gfmms-head strong{font-size:14px;letter-spacing:.6px}
+      #gfmms-body{padding:11px;overflow:auto;max-height:calc(100vh - 165px)}
+      .gfmms-muted{color:#aab8c8;font-size:11px}
+      .gfmms-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:7px 0}
+      .gfmms-pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#263b50;color:#bde1ff;font-weight:700;font-size:11px}
+      .gfmms-photo{width:100%;max-height:190px;object-fit:contain;background:#070b10;border:1px solid #39495a;border-radius:8px;margin:8px 0}
+      .gfmms-placeholder{height:112px;display:flex;align-items:center;justify-content:center;text-align:center;color:#9caec1;background:linear-gradient(135deg,#202e3e,#0b1119);border:1px dashed #53677d;border-radius:8px;margin:8px 0;padding:14px}
+      .gfmms-section{margin-top:12px;padding-top:10px;border-top:1px solid #354557}
+      .gfmms-section h3{font-size:12px;margin:0 0 8px;color:#cfe4f8;letter-spacing:.5px}
+      .gfmms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .gfmms-btn{border:1px solid #52677d;background:#26384a;color:#f2f7fc;border-radius:7px;padding:8px 9px;cursor:pointer;font-weight:600}
+      .gfmms-btn:hover{background:#35516c}
+      .gfmms-btn:disabled{opacity:.45;cursor:not-allowed}
+      .gfmms-btn.on{background:#185b49;border-color:#36b48b}
+      .gfmms-select{width:100%;background:#0d151f;color:#eaf0f7;border:1px solid #52677d;border-radius:7px;padding:7px}
+      .gfmms-engine{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px 0;border-bottom:1px solid #293848}
+      .gfmms-engine:last-child{border-bottom:0}
+      .gfmms-engine button{padding:6px 9px}
+      #gfmms-hide{background:transparent;border:0;color:#dce8f4;font-size:18px;cursor:pointer}
+      #gfmms-toggle{position:fixed;right:14px;top:90px;z-index:999998;border:1px solid #405064;border-radius:9px;background:#1b2938;color:#fff;padding:9px 12px;cursor:pointer}
+      .gfmms-warning{color:#ffd28a;font-size:11px;margin-top:6px}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildUI() {
+    if (document.getElementById("gfmms-root")) return;
+    ensureStyles();
+    const root = document.createElement("section");
+    root.id = "gfmms-root";
+    root.innerHTML = `
+      <header id="gfmms-head"><strong>GEOFS MULTI-MANUFACTURER STARTUP</strong><button id="gfmms-hide" title="Minimise">−</button></header>
+      <div id="gfmms-body">
+        <div class="gfmms-row"><span class="gfmms-muted">DETECTED AIRCRAFT</span><span class="gfmms-pill" id="gfmms-count">2 ENGINES</span></div>
+        <div id="gfmms-aircraft" style="font-weight:700">Waiting for aircraft…</div>
+        <div class="gfmms-row"><span class="gfmms-muted">OVERHEAD PANEL</span><span class="gfmms-pill" id="gfmms-manufacturer">AUTO</span></div>
+        <div id="gfmms-photo-wrap"></div>
+        <div class="gfmms-muted" id="gfmms-photo-note">Reference photograph only. This panel image is not a clickable aircraft-system replica.</div>
+        <div class="gfmms-section">
+          <h3>MANUFACTURER OVERRIDE</h3>
+          <select class="gfmms-select" id="gfmms-manual">
+            <option value="auto">Automatic detection</option>
+            <option value="airbus">Airbus</option><option value="boeing">Boeing</option>
+            <option value="mcdonnellDouglas">McDonnell Douglas</option><option value="bombardier">Bombardier</option>
+            <option value="embraer">Embraer</option><option value="cessna">Cessna</option>
+            <option value="piper">Piper</option><option value="beechcraft">Beechcraft</option>
+            <option value="saab">Saab</option><option value="fokker">Fokker</option>
+            <option value="bae">BAE Systems</option><option value="dehavilland">De Havilland</option>
+            <option value="lockheed">Lockheed</option><option value="douglas">Douglas</option>
+            <option value="tupolev">Tupolev</option><option value="antonov">Antonov</option>
+            <option value="unknown">Unknown / generic</option>
+          </select>
+        </div>
+        <div class="gfmms-section">
+          <h3>ENGINE START — SIMULATOR CONTROLS</h3>
+          <div id="gfmms-engines"></div>
+          <div class="gfmms-warning">Starter buttons call the GeoFS aircraft engine API when available. This is a simulator add-on, not real-aircraft operating guidance.</div>
+        </div>
+        <div class="gfmms-section">
+          <h3>STARTUP CHECKLIST</h3>
+          <label><input type="checkbox"> Aircraft model detected</label><br>
+          <label><input type="checkbox"> Correct manufacturer panel selected</label><br>
+          <label><input type="checkbox"> Engine count detected</label><br>
+          <label><input type="checkbox"> Engine start commands issued in GeoFS</label>
+        </div>
+      </div>`;
+    document.body.appendChild(root);
+    const toggle = document.createElement("button");
+    toggle.id = "gfmms-toggle";
+    toggle.textContent = "OPEN STARTUP";
+    toggle.style.display = "none";
+    document.body.appendChild(toggle);
+
+    root.querySelector("#gfmms-hide").addEventListener("click", () => {
+      root.style.display = "none";
+      toggle.style.display = "block";
+    });
+    toggle.addEventListener("click", () => {
+      root.style.display = "block";
+      toggle.style.display = "none";
+    });
+    root.querySelector("#gfmms-manual").addEventListener("change", event => {
+      state.manualManufacturer = event.target.value;
+      render();
+    });
+  }
+
+  function issueEngineStart(index) {
+    const aircraft = getAircraft();
+    if (!aircraft) return alert("GeoFS aircraft is not ready yet.");
+    if (typeof aircraft.startEngines !== "function") {
+      return alert("This GeoFS aircraft does not expose startEngines().");
+    }
+    try {
+      aircraft.startEngines(index);
+      const status = document.getElementById("gfmms-engine-status-" + index);
+      if (status) status.textContent = "START COMMAND SENT";
+    } catch (error) {
+      console.warn("[GFMMS] Engine start command failed:", error);
+      alert("GeoFS rejected the engine start command. See the browser console for details.");
+    }
+  }
+
+  function render() {
+    const aircraft = getAircraft();
+    const text = getAircraftText(aircraft);
+    const detected = detectManufacturer(text);
+    const manufacturer = state.manualManufacturer === "auto" ? detected : state.manualManufacturer;
+    const count = detectEngineCount(aircraft, text);
+    const key = norm(text) || "no-aircraft";
+
+    // The displayed panel is manufacturer-based. A model change from A320 to A380
+    // does not replace the Airbus panel; only a manufacturer change does.
+    const changedModel = key !== state.aircraftKey;
+    const changedManufacturer = manufacturer !== state.manufacturer;
+    if (changedModel || changedManufacturer) {
+      state.aircraftKey = key;
+      state.detectedName = text || "Waiting for aircraft…";
+      state.engineCount = count;
+      state.manufacturer = manufacturer;
+      state.switches = Object.create(null);
+    }
+    state.engineCount = count;
+
+    const meta = MANUFACTURERS[manufacturer] || MANUFACTURERS.unknown;
+    const root = document.getElementById("gfmms-root");
+    if (!root) return;
+    root.querySelector("#gfmms-aircraft").textContent = state.detectedName;
+    root.querySelector("#gfmms-count").textContent = count + (count === 1 ? " ENGINE" : " ENGINES");
+    root.querySelector("#gfmms-manufacturer").textContent = meta.label;
+    const photoWrap = root.querySelector("#gfmms-photo-wrap");
+    if (meta.photo) {
+      photoWrap.innerHTML = "";
+      const img = document.createElement("img");
+      img.className = "gfmms-photo";
+      img.alt = meta.label + " cockpit overhead reference";
+      img.src = meta.photo;
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => {
+        photoWrap.innerHTML = '<div class="gfmms-placeholder">Panel reference photo could not be loaded.<br>See README for the source image.</div>';
+      };
+      photoWrap.appendChild(img);
+    } else {
+      photoWrap.innerHTML = '<div class="gfmms-placeholder">' + meta.label + ' overhead panel<br>Photo reference not yet bundled.</div>';
+    }
+
+    const engines = root.querySelector("#gfmms-engines");
+    engines.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const row = document.createElement("div");
+      row.className = "gfmms-engine";
+      row.innerHTML = '<div><strong>ENGINE ' + (i + 1) + '</strong><div class="gfmms-muted" id="gfmms-engine-status-' + i + '">READY</div></div>';
+      const button = document.createElement("button");
+      button.className = "gfmms-btn";
+      button.textContent = "START";
+      button.addEventListener("click", () => issueEngineStart(i));
+      row.appendChild(button);
+      engines.appendChild(row);
+    }
+    root.querySelector("#gfmms-manual").value = state.manualManufacturer;
+  }
+
+  function start() {
+    buildUI();
+    render();
+    window.setInterval(() => {
+      const aircraft = getAircraft();
+      const key = norm(getAircraftText(aircraft)) || "no-aircraft";
+      const detected = state.manualManufacturer === "auto" ? detectManufacturer(getAircraftText(aircraft)) : state.manualManufacturer;
+      if (key !== state.aircraftKey || detected !== state.manufacturer) render();
+      else {
+        const newCount = detectEngineCount(aircraft, getAircraftText(aircraft));
+        if (newCount !== state.engineCount) render();
+      }
+    }, 1500);
+    console.info("[GFMMS] Multi-Manufacturer Startup loaded.");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+})();
