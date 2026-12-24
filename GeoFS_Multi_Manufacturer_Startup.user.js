@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         GeoFS Multi-Manufacturer Startup
 // @namespace    https://github.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup
-// @version      1.3.0
+// @version      1.4.0
 // @updateURL    https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
 // @downloadURL  https://raw.githubusercontent.com/bruh0000-sad2/GeoFS-Multi-Manufacturer-Startup/main/GeoFS_Multi_Manufacturer_Startup.user.js
-// @description  Vicke55-inspired overhead panel interface with clickable manufacturer system hotspots.
+// @description  Manufacturer-specific overhead checklist, cabin signs, startup sequence and fire-warning audio.
 // @author       bruh0000-sad2
 // @match        https://www.geo-fs.com/*
 // @match        https://geo-fs.com/*
@@ -52,21 +52,21 @@
   const SYSTEM_GROUPS = {
     airbus: [
       { title: "ELECTRICAL POWER", items: ["External power", "BAT 1", "BAT 2", "GEN 1", "GEN 2", "APU GEN", "Emergency electrical power"] },
-      { title: "FIRE PROTECTION", items: ["ENG 1 fire test", "APU fire test", "ENG 2 fire test", "Cargo smoke test"] },
+      { title: "FIRE PROTECTION", items: ["PLAY AIRBUS MASTER WARNING", "ENG 1 fire test", "APU fire test", "ENG 2 fire test", "Cargo smoke test"] },
       { title: "APU", items: ["APU MASTER", "APU START", "APU BLEED"] },
       { title: "ADIRS", items: ["ADR 1", "ADR 2", "ADR 3", "IR 1", "IR 2", "IR 3"] },
-      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic systems", "Pneumatic / bleed air", "Air conditioning", "Pressurisation", "Probe / window heat", "Anti-ice", "Exterior lights", "Seat belts / no smoking"] }
+      { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic systems", "Pneumatic / bleed air", "Air conditioning", "Pressurisation", "Probe / window heat", "Anti-ice", "Exterior lights", "SEAT BELTS — OFF / ON", "NO SMOKING — OFF / AUTO / ON"] }
     ],
     boeing: [
       { title: "ELECTRICAL POWER", items: ["External power", "Battery", "GEN 1", "GEN 2", "APU GEN", "Standby power"] },
-      { title: "FIRE PROTECTION", items: ["Engine 1 fire test", "APU fire test", "Engine 2 fire test", "Wheel well fire test"] },
+      { title: "FIRE PROTECTION", items: ["PLAY BOEING ENGINE FIRE WARNING", "Engine 1 fire test", "APU fire test", "Engine 2 fire test", "Wheel well fire test"] },
       { title: "APU", items: ["APU switch", "APU START", "APU BLEED"] },
       { title: "IRS", items: ["IRS L", "IRS R", "IRS mode selectors"] },
       { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic pumps", "Packs / bleed air", "Pressurisation", "Window heat", "Anti-ice", "Passenger signs", "Exterior lights"] }
     ],
     mcdonnellDouglas: [
       { title: "ELECTRICAL POWER", items: ["External power", "Battery power", "AC generators", "APU generator", "Standby electrical power"] },
-      { title: "FIRE PROTECTION", items: ["Engine 1 fire test", "Engine 2 fire test", "Engine 3 fire test", "APU fire test"] },
+      { title: "FIRE PROTECTION", items: ["PLAY ENGINE 1 FIRE", "PLAY ENGINE 2 FIRE", "PLAY ENGINE 3 FIRE", "PLAY ENGINE FIRE BELL", "Engine 1 fire test", "Engine 2 fire test", "Engine 3 fire test", "APU fire test"] },
       { title: "APU", items: ["APU control", "APU start", "APU generator"] },
       { title: "INERTIAL / AIR DATA", items: ["IRS / INS 1", "IRS / INS 2", "Air data reference"] },
       { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulic systems", "Pneumatic / bleed air", "Air conditioning", "Pressurisation", "Window heat", "Anti-ice", "Exterior lights", "Passenger signs"] }
@@ -79,6 +79,36 @@
       { title: "AIRCRAFT SYSTEMS", items: ["Fuel pumps", "Hydraulics", "Air conditioning", "Anti-ice", "Exterior lights"] }
     ]
   };
+
+  const FIRE_AUDIO = {
+    airbus: { "PLAY AIRBUS MASTER WARNING": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/airbus-master-warning-sound-high-quality.wav" },
+    boeing: { "PLAY BOEING ENGINE FIRE WARNING": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/boeing_737_engine_fire.wav" },
+    mcdonnellDouglas: {
+      "PLAY ENGINE 1 FIRE": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/engine-1-fire.wav",
+      "PLAY ENGINE 2 FIRE": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/engine-2-fire.wav",
+      "PLAY ENGINE 3 FIRE": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/engine-3-fire.wav",
+      "PLAY ENGINE FIRE BELL": "https://bruh0000-sad2.github.io/GeoFS-Multi-Manufacturer-Startup/engine-fire-bell.wav"
+    }
+  };
+
+  let currentFireAudio = null;
+  function playFireAudio(manufacturer, item) {
+    const url = FIRE_AUDIO[manufacturer] && FIRE_AUDIO[manufacturer][item];
+    if (!url) return false;
+    try {
+      if (currentFireAudio) { currentFireAudio.pause(); currentFireAudio.currentTime = 0; }
+      currentFireAudio = new Audio(url);
+      currentFireAudio.preload = "auto";
+      currentFireAudio.play().catch(error => {
+        console.warn("[GFMMS] Fire warning audio could not play:", error);
+        alert("Audio could not play. Check the audio URL and browser audio permissions.");
+      });
+    } catch (error) {
+      console.warn("[GFMMS] Fire warning audio error:", error);
+      alert("Fire warning audio could not be started.");
+    }
+    return true;
+  }
 
   const state = {
     aircraftKey: "",
@@ -559,14 +589,16 @@
         const label = document.createElement("span");
         label.textContent = item;
         const button = document.createElement("button");
+        const isAudio = !!(FIRE_AUDIO[manufacturer] && FIRE_AUDIO[manufacturer][item]);
         const checked = !!state.switches[key];
         button.type = "button";
         button.className = "gfmms-btn" + (checked ? " checked" : "");
-        button.textContent = checked ? "✓ CHECKED" : "MARK CHECKED";
+        button.textContent = isAudio ? "▶ PLAY AUDIO" : (checked ? "✓ CHECKED" : "MARK CHECKED");
         button.setAttribute("aria-pressed", checked ? "true" : "false");
         button.addEventListener("click", () => {
+          if (isAudio) { playFireAudio(manufacturer, item); return; }
           state.switches[key] = !state.switches[key];
-          renderSystems(root, manufacturer);
+          renderSystems(root, manufacturer, filterTitle);
         });
         row.appendChild(label);
         row.appendChild(button);
